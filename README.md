@@ -1,22 +1,16 @@
 # Orpheus
 
-**idea:** Stop testing from generic checklists. Start testing from application context
+**Know the application. Find what to break.**
 
-Orpheus studies an application's architecture, APIs, workflows, and business logic to determine what could go wrong and what deserves to be tested.
+Orpheus is an application-aware security research assistant. It studies an application's architecture, APIs, workflows, and business logic to determine what deserves to be tested. It connects relevant security research to the application's actual context and produces structured, actionable test cases.
 
-
-It draws on security research from  [hexbrainai.com](http://hexbrainai.com), connects known vulnerabilities and exploitation techniques to the application's actual context, and produces structured, actionable test cases with reproduction steps, expected outcomes, and supporting references.
-
-
-
-
-The project is being built incrementally. The first milestone is a working CLI workflow that turns an application description into a reviewed application context and a justified vulnerability scope. HexBrain integration and test-case generation come later.
+The project is being built incrementally. The first complete product milestone is a CLI workflow that turns an application description into a reviewed application context and a justified vulnerability scope. HexBrain integration and test-case generation come later.
 
 ## Initial technical direction
 
 - Python 3.13
 - CLI first, using Typer and Rich
-- Pydantic for data contracts
+- Pydantic for structured data contracts
 - SQLite for project metadata and workflow state
 - JSON files as canonical project artifacts
 - Configurable LLM provider interface, initially OpenAI and Ollama
@@ -24,10 +18,25 @@ The project is being built incrementally. The first milestone is a working CLI w
 - HexBrain as the first external security-intelligence source
 - REST API and MCP planned after the initial CLI workflow
 
+## Quick start
+
+Requires Python 3.13.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+orpheus --help
+orpheus init "Example SaaS"
+```
+
+By default, project manifests are created under projects/ and SQLite metadata is stored in .orpheus/orpheus.db. Both are local runtime state and ignored by Git.
+
 ## Documentation
 
-Start at [the documentation index](docs/README.md).
+Start at [the documentation index](docs/README.md). The [roadmap](docs/roadmap.md) is the source of truth for current progress and the next tasks.
 
 ## Current status
 
-The initial documentation and architecture baseline has been committed. Review and refinement remain part of M0. The application runtime and HexBrain integration are not implemented yet.
+The M1 CLI foundation is implemented on the feature/m1-cli-foundation branch. It provides CLI help/version, project initialization, a SQLite project record, and a JSON project manifest. The interactive application-context and vulnerability-planning workflow is the next implementation increment.
