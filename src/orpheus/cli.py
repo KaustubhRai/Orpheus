@@ -63,12 +63,14 @@ def _project_directory(project: str, workspace: Path) -> Path:
 
 @app.callback()
 def main(
-    version: bool = typer.Option(
-        False,
-        "--version",
-        help="Show the Orpheus version and exit.",
-        is_eager=True,
-    ),
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            help="Show the Orpheus version and exit.",
+            is_eager=True,
+        ),
+    ] = False,
 ) -> None:
     """Orpheus: know the application, find what to break."""
     if version:
@@ -228,7 +230,7 @@ def context_show(
         raise typer.Exit(code=1) from exc
 
     approval_valid = verify_context_approval(artifact)
-    status = "approved" if approval_valid else "pending review"
+    status = "approved" if approval_valid else "pending review or approval invalid"
     console.print(Panel.fit(
         f"Project: [bold]{artifact.project_name}[/bold]\n"
         f"Application: [bold]{artifact.context.application.name}[/bold]\n"
