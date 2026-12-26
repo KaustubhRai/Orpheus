@@ -16,8 +16,6 @@ This directory is the project reference for product direction, requirements, arc
 
 ## Keeping documentation current
 
-Documentation is part of the implementation, not a one-time deliverable.
-
 - Update roadmap checkboxes and status when work is completed.
 - Update architecture and diagrams when component interactions change.
 - Record meaningful technical trade-offs in decisions.md.
