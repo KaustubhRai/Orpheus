@@ -9,16 +9,38 @@
 5. Make workflow transitions and approvals explicit.
 6. Defer HexBrain, REST, MCP, and advanced orchestration until the vertical slice works.
 
-## Initial components
+## Implemented foundation: M1.1
+
+The first implementation is intentionally small:
+
+| Component | Responsibility | Status |
+|---|---|---|
+| Typer CLI | Command routing and user-facing help | Implemented |
+| Project initialization service | Validates a project name and creates its workspace | Implemented |
+| SQLite repository | Stores project metadata | Initial implementation |
+| Project manifest writer | Writes project.json using a temporary file and replace | Implemented |
+| Test suite | Verifies CLI, manifest, SQLite metadata, and duplicate handling | Initial tests passing |
+
+Current command path:
+
+1. The user invokes the Orpheus CLI.
+2. Typer validates the command and options.
+3. The project initialization service derives a safe project slug.
+4. The service checks for an existing project.
+5. It creates the project directory and project.json manifest.
+6. It registers the project in the SQLite database.
+7. The CLI displays the created paths.
+
+## Planned application components
 
 | Component | Responsibility |
 |---|---|
-| CLI | Commands and interactive prompts |
 | Workflow | Coordinates stages and enforces state transitions |
 | Context service | Builds structured application context and clarification questions |
 | Planning service | Proposes relevant vulnerability classes and explains why |
 | LLM provider interface | Structured generation through OpenAI or Ollama adapters |
-| Artifact repository | Validates, reads, and writes JSON artifacts |
+| Pydantic schemas | Validate context, clarification, and vulnerability-scope data |
+| Artifact repository | Validates, reads, versions, and writes JSON artifacts |
 | SQLite repository | Project metadata, workflow state, approvals, and run history |
 
 ## Later components
@@ -31,20 +53,20 @@
 | REST API | Programmatic access to the same application services |
 | MCP server | Exposes guarded Orpheus operations to compatible agent clients |
 
-## First vertical slice
+## First complete vertical slice
 
-Include only:
+The next application workflow will include:
 - CLI
 - Workflow orchestration
-- Context service
+- Context service and clarification loop
 - Vulnerability planning service
 - LLM provider abstraction
 - OpenAI and Ollama adapters
 - Pydantic schemas
-- SQLite metadata storage
-- JSON artifact storage
+- SQLite metadata and approval state
+- JSON context and vulnerability-scope artifacts
 
-Do not implement HexBrain, REST, MCP, or test execution yet.
+Do not implement HexBrain, REST, MCP, or test execution to complete this slice.
 
 ## Workflow
 
@@ -61,7 +83,7 @@ Do not implement HexBrain, REST, MCP, or test execution yet.
 
 SQLite stores project identity, current stage, approval state, timestamps, and run metadata. JSON files store application context, vulnerability scope, and later research/test artifacts.
 
-Each artifact should include a schema version and project identifier. Writes should be atomic. An approval is tied to an artifact version or hash and must be invalidated if that artifact changes.
+Each artifact should include a schema version and project identifier. Writes should be atomic. An approval is tied to the artifact version/hash and must be invalidated if that artifact changes.
 
 ## LLM provider boundary
 
