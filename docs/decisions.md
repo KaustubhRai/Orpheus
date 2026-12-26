@@ -1,51 +1,34 @@
 # Architecture decision records
 
-Record decisions and their rationale here. Add new decisions rather than silently changing established choices.
-
 ## ADR-001: Python 3.13
-
-**Status:** Accepted
-
-Use Python 3.13 for the initial implementation. Validate dependency compatibility during project setup.
+**Status:** Accepted. Use Python 3.13 for the initial implementation.
 
 ## ADR-002: CLI first
-
-**Status:** Accepted
-
-Build the CLI before a web frontend. It is sufficient to validate the initial workflow with less complexity.
+**Status:** Accepted. Build the CLI before a web frontend. It is sufficient to validate the initial workflow with less complexity.
 
 ## ADR-003: SQLite plus JSON artifacts
-
-**Status:** Accepted
-
-SQLite stores project metadata and workflow state. JSON files are canonical artifacts because they are inspectable, diffable, portable, and easy to process.
+**Status:** Accepted. SQLite stores project metadata and workflow state where needed. JSON files are canonical, inspectable, diffable artifacts.
 
 ## ADR-004: Configurable LLM providers
-
-**Status:** Accepted
-
-Define an internal provider interface and initially implement OpenAI and Ollama adapters. Provider-specific SDKs stay inside adapters.
+**Status:** Accepted. Define an internal provider interface and initially implement OpenAI and Ollama adapters. Provider-specific SDKs stay inside adapters.
 
 ## ADR-005: Interactive workflow with approval gates
-
-**Status:** Accepted
-
-Advance one stage at a time and require explicit approval. Context and scope decisions influence downstream work, so approvals must be explicit and auditable.
+**Status:** Accepted. Advance one stage at a time and require explicit approval. Context and scope decisions influence downstream work, so approvals must be explicit and auditable.
 
 ## ADR-006: Defer HexBrain
-
-**Status:** Accepted
-
-Do not call HexBrain during the first vertical slice. Prove context extraction and vulnerability planning first, then integrate research selectively.
+**Status:** Accepted. Do not call HexBrain during the first vertical slice. Prove context extraction and vulnerability planning first, then integrate research selectively.
 
 ## ADR-007: REST and MCP after CLI
+**Status:** Accepted. Implement both after the CLI workflow works. All interfaces reuse the same application services and enforce the same approval rules.
 
-**Status:** Accepted
+## ADR-008: Documentation as a maintained artifact
+**Status:** Accepted. Keep roadmap, architecture, diagrams, data contracts, and decisions in version control and update them alongside implementation changes.
 
-Implement both after the CLI workflow works. All interfaces reuse the same application services and enforce the same approval rules.
+## ADR-009: Provider-neutral structured generation
+**Status:** Accepted. Domain services call a small LLMProvider protocol that returns validated Pydantic models. The initial adapters use OpenAI's structured-output parsing helper and Ollama's JSON-Schema response format. Provider SDKs and HTTP details remain isolated from domain services.
 
-## ADR-008: Documentation as a maintained project artifact
+## ADR-010: Evidence-backed facts and explicit inferences
+**Status:** Accepted. Context facts must include a verbatim quote found in the supplied description or clarification answers. Interpretations without direct evidence belong in inferences, while missing details belong in unknowns. This is a guardrail, not a guarantee that an LLM cannot make semantic mistakes.
 
-**Status:** Accepted
-
-Keep roadmap, architecture, diagrams, data contracts, and decisions in version control. Update them alongside implementation changes.
+## ADR-011: Context approval bound to content hash
+**Status:** Accepted. Approval records a SHA-256 hash of the context content. A content change invalidates the previous approval and requires a new explicit approval.
