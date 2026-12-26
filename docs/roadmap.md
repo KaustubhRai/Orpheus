@@ -4,51 +4,71 @@ This is the project source of truth for milestone status. Update it whenever imp
 
 ## Current state
 
-**Overall status:** Documentation baseline in progress  
-**Current milestone:** M0, project foundation and documentation  
-**Current focus:** Review this documentation baseline, then begin the first runnable slice.
+**Overall status:** M1 implementation in progress  
+**Completed:** M0 documentation baseline and M1 CLI bootstrap  
+**Current focus:** Build the application-context workflow on top of the working CLI foundation.
 
 ## M0: Project foundation and documentation
 
-**Status:** In progress
+**Status:** Complete
 
 - [x] Confirm product direction and initial scope.
-- [x] Confirm Python 3.13.
-- [x] Confirm CLI-first interface.
+- [x] Confirm Python 3.13 and CLI-first interface.
 - [x] Confirm SQLite plus JSON artifacts.
 - [x] Confirm interactive workflow with approval gates.
 - [x] Confirm OpenAI and Ollama as initial LLM providers.
-- [x] Establish documentation index and core project documents.
-- [x] Create architecture diagrams in Mermaid source.
-- [ ] Review documentation for gaps and consistency.
-- [ ] Finalize developer setup conventions.
+- [x] Establish overview, requirements, architecture, data-model, security, and development documents.
+- [x] Create Mermaid architecture diagrams.
+- [x] Establish the developer setup and documentation update process.
 - [x] Commit the documentation baseline.
 
-**Exit criteria:** Purpose, first milestone, architecture, diagrams, data contracts, security boundaries, and setup expectations are documented.
+**Exit criteria:** Project direction, initial scope, architecture, diagrams, data contracts, security boundaries, and setup instructions are documented.
 
 ## M1: First working vertical slice
 
-**Status:** Not started
+**Status:** In progress
 
-- [ ] Initialize Python 3.13 project and pyproject.toml.
-- [ ] Add CLI entry point and orpheus --help.
-- [ ] Add configuration loading and .env.example.
-- [ ] Add Pydantic schemas for application context and vulnerability scope.
-- [ ] Add SQLite project/workflow metadata repository.
-- [ ] Add JSON artifact repository with atomic writes.
-- [ ] Define the LLM provider protocol.
-- [ ] Implement OpenAI provider.
-- [ ] Implement Ollama provider.
-- [ ] Implement interactive application discovery.
-- [ ] Implement clarification loop.
-- [ ] Generate and validate application context.
-- [ ] Add context review and approval.
-- [ ] Generate justified vulnerability scope.
-- [ ] Add scope review and approval.
-- [ ] Add unit and workflow tests.
-- [ ] Demonstrate the full flow without HexBrain calls.
+### M1.1: CLI and project foundation
 
-**Exit criteria:** A user can create a project, describe an application, answer clarifying questions, review and approve a valid context artifact, then review and approve a justified vulnerability scope.
+- [x] Initialize Python 3.13 package metadata in pyproject.toml.
+- [x] Add the Typer CLI entry point.
+- [x] Implement orpheus --help and orpheus --version.
+- [x] Implement orpheus init <project>.
+- [x] Create project directories and project.json manifests.
+- [x] Store project metadata in SQLite.
+- [x] Prevent duplicate project initialization and accidental directory overwrite.
+- [x] Add baseline automated tests for CLI and project initialization.
+- [x] Add .gitignore for secrets, virtual environments, and runtime project data.
+- [x] Document local setup and CLI usage.
+
+**M1.1 verification:** CLI help, version, project initialization, SQLite record creation, manifest creation, and duplicate rejection were exercised. Seven automated tests passed in the development environment.
+
+### M1.2: Application context workflow
+
+- [ ] Add central configuration loading.
+- [ ] Define Pydantic schemas for application context and clarification questions.
+- [ ] Define a small LLM provider protocol.
+- [ ] Implement the OpenAI provider.
+- [ ] Implement the Ollama provider.
+- [ ] Add provider selection through configuration and environment variables.
+- [ ] Add interactive application description input.
+- [ ] Implement a clarification loop that asks only material questions.
+- [ ] Generate and validate application_context.json.
+- [ ] Add context display and user review.
+- [ ] Add explicit context approval and version/hash tracking.
+
+### M1.3: Vulnerability planning workflow
+
+- [ ] Define Pydantic schemas for vulnerability scope.
+- [ ] Generate vulnerability classes from approved application context.
+- [ ] Require a rationale and related application features for each proposed class.
+- [ ] Record assumptions, unknowns, priority, and confidence.
+- [ ] Add scope display, review, and revision.
+- [ ] Add explicit scope approval and version/hash tracking.
+- [ ] Add unit and workflow tests for approval enforcement.
+- [ ] Demonstrate the complete vertical slice without HexBrain calls.
+
+**M1 exit criteria:** A user can create a project, describe an application, answer clarifying questions, review and approve a valid application-context artifact, then review and approve a justified vulnerability scope. No HexBrain calls are required to complete M1.
 
 ## M2: HexBrain research integration
 
@@ -97,14 +117,14 @@ This is the project source of truth for milestone status. Update it whenever imp
 
 ## Immediate next steps
 
-1. Review this documentation baseline.
-2. Finalize the smallest Python package layout and developer setup.
-3. Implement the first CLI command and project initialization.
-4. Make orpheus --help and orpheus init <project> work before adding LLM calls.
+1. Pull the M1 CLI foundation branch into the local clone.
+2. Create and inspect a sample project using orpheus init.
+3. Start M1.2 with configuration and the Pydantic application-context contract.
+4. Add the OpenAI/Ollama adapters only after the provider interface and structured-output contract are defined.
 
 ## Progress update rule
 
-After each meaningful implementation change:
+After each meaningful implementation:
 - Update task checkboxes and milestone status.
 - Record changed decisions in the decision log.
 - Update architecture and diagrams if interactions change.
