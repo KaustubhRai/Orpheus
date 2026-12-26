@@ -42,7 +42,8 @@ def initialize_project(name: str, workspace: Path, database_path: Path) -> Path:
 
     if project_path.exists():
         raise ProjectAlreadyExistsError(
-            f"A directory already exists at {project_path}. Choose another name or inspect it first."
+            f"A directory already exists at {project_path}. "
+            "Choose another name or inspect it first."
         )
 
     workspace_path.mkdir(parents=True, exist_ok=True)
@@ -50,9 +51,7 @@ def initialize_project(name: str, workspace: Path, database_path: Path) -> Path:
     directory_created = False
 
     try:
-        existing = connection.execute(
-            "SELECT id FROM projects WHERE slug = ?", (slug,)
-        ).fetchone()
+        existing = connection.execute("SELECT id FROM projects WHERE slug = ?", (slug,)).fetchone()
         if existing:
             raise ProjectAlreadyExistsError(
                 f"A project named '{clean_name}' is already registered (slug: {slug})."

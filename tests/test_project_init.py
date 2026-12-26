@@ -13,7 +13,6 @@ from orpheus.storage.projects import (
     slugify_project_name,
 )
 
-
 runner = CliRunner()
 
 

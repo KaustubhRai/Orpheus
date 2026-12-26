@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
 
 from orpheus import __version__
 from orpheus.storage.projects import ProjectAlreadyExistsError, initialize_project
-
 
 app = typer.Typer(
     name="orpheus",
@@ -38,21 +38,28 @@ def main(
 
 @app.command()
 def init(
-    name: str = typer.Argument(..., help="Name of the application or assessment project."),
-    workspace: Path = typer.Option(
-        Path("projects"),
-        "--workspace",
-        "-w",
-        help="Directory where the project folder will be created.",
-        file_okay=False,
-    ),
-    database: Path = typer.Option(
-        Path(".orpheus/orpheus.db"),
-        "--database",
-        "-d",
-        help="Path to the SQLite metadata database.",
-        dir_okay=False,
-    ),
+    name: Annotated[
+        str,
+        typer.Argument(help="Name of the application or assessment project."),
+    ],
+    workspace: Annotated[
+        Path,
+        typer.Option(
+            "--workspace",
+            "-w",
+            help="Directory where the project folder will be created.",
+            file_okay=False,
+        ),
+    ] = Path("projects"),
+    database: Annotated[
+        Path,
+        typer.Option(
+            "--database",
+            "-d",
+            help="Path to the SQLite metadata database.",
+            dir_okay=False,
+        ),
+    ] = Path(".orpheus/orpheus.db"),
 ) -> None:
     """Initialize a project and register it in the local SQLite database."""
     try:
