@@ -22,7 +22,7 @@ This is the project source of truth for milestone status. Update it whenever imp
 - [x] Create architecture diagrams in Mermaid source.
 - [ ] Review documentation for gaps and consistency.
 - [ ] Finalize developer setup conventions.
-- [ ] Commit the documentation baseline.
+- [x] Commit the documentation baseline.
 
 **Exit criteria:** Purpose, first milestone, architecture, diagrams, data contracts, security boundaries, and setup expectations are documented.
 
