@@ -24,4 +24,4 @@ Start at [the documentation index](docs/README.md).
 
 ## Current status
 
-The documentation and architecture baseline is being established. The application runtime and HexBrain integration are not implemented yet.
+The initial documentation and architecture baseline has been committed. Review and refinement remain part of M0. The application runtime and HexBrain integration are not implemented yet.
