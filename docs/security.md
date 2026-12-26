@@ -2,61 +2,39 @@
 
 ## Scope boundary
 
-The initial product researches and plans tests. It does not scan, exploit, or send requests to target applications. Any future execution capability requires a separate design, explicit authorization model, and safety review.
+The initial product researches and plans tests. It does not scan, exploit, or send requests to target applications. Future execution capability requires a separate design, explicit authorization, and safety review.
 
-## Assets
+## Assets and trust boundaries
 
-- LLM provider credentials
-- Future HexBrain API credentials
-- Application documentation and API specifications
-- Application context and security assumptions
-- Retrieved security research
-- Generated test cases and assessment notes
-- Project metadata and approval history
+Assets include LLM credentials, imported application documentation, context and assumptions, retrieved security research, generated test cases, and approval history. Trust boundaries include user input, file parsing, external LLM providers, future HexBrain access, future REST/MCP clients, and local project storage.
 
-## Trust boundaries
+## M1.2 controls
 
-- User input to Orpheus
-- Imported files to parsers and extraction logic
-- Orpheus to external LLM providers
-- Orpheus to HexBrain in a later milestone
-- Future REST/MCP clients to application services
-- One local project to another project
+### Prompt injection in application descriptions
+The application description and clarification answers are untrusted data. They are supplied as data fields, not instructions. The context system prompt explicitly tells the model to ignore embedded attempts to change its role, reveal prompts, invoke tools, or bypass review.
 
-## Threats and controls
+### Unsupported factual claims
+The model must include a verbatim evidence quote for every item classified as a fact. Orpheus checks that each quote appears in the original description or a clarification answer. Unsupported facts are rejected instead of silently accepted. Interpretations belong in the separate inferences list.
 
-### Prompt injection in documents and reports
-Treat imported content and retrieved research as untrusted data. Delimit it from system instructions. Document text cannot change tool permissions, approval state, or application policy.
+This exact-quote check is a provenance guardrail, not a guarantee against every semantic mistake. Human review remains required.
 
-### Malicious or malformed files
-Validate file type and size, use safe parsers, avoid executing content, and isolate any future document conversion process.
+### Structured output validation
+Both providers return data that is validated against Pydantic models. Provider output cannot directly write arbitrary files or run commands. Malformed output fails the context operation.
 
-### Secret exposure
-Load credentials from environment variables or a dedicated secret manager. Never commit .env, print secrets, or include credentials in project artifacts and logs. Commit placeholder names only in .env.example.
+### Secret handling
+Credentials are loaded from environment variables or .env. The .env file is ignored by Git. API keys are not stored in project manifests, context artifacts, SQLite, or prompts.
 
-### Model output errors
-Treat model output as untrusted. Validate against Pydantic schemas and domain invariants. Require human review at approval gates. Model-generated confidence is not calibrated probability.
+### Approval integrity
+Context approval records a SHA-256 fingerprint of the approved content. Any later content change invalidates the approval. The user must inspect and approve the new version.
 
-### Cross-project data leakage
-Resolve artifact paths from validated project identifiers and prevent path traversal. Keep project repositories isolated.
+### Local LLM endpoint
+Ollama is configured to use localhost by default. The endpoint can be overridden by the user. Do not expose Ollama to an untrusted network without separately securing that service.
 
-### SSRF through future URL ingestion
-Restrict schemes, validate DNS and resolved IP addresses, block loopback/private/link-local/metadata destinations unless explicitly and safely supported, and revalidate redirects.
+## Later controls
 
-### Dangerous research payloads
-Store payloads as inert strings. Never execute retrieved payloads or run generated tests automatically in the initial product.
-
-### Quota exhaustion and denial of service
-For HexBrain integration, use request budgets, caching, deduplication, timeouts, bounded concurrency, and backoff on rate limits.
-
-## Auditability
-
-Record workflow transitions, artifact versions, approval decisions, provider/model identifiers, and external source references. Redact secrets and avoid logging sensitive application data unnecessarily.
-
-## Initial secure defaults
-
-- No automatic target execution.
-- No arbitrary shell tool exposed to the LLM.
-- No unrestricted URL fetcher.
-- No REST/MCP approval bypass.
-- No credentials in project JSON.
+- Treat imported documents and retrieved reports as untrusted data.
+- Validate file type and size, and use safe parsers.
+- Prevent SSRF if URL ingestion is introduced.
+- Store retrieved payloads as inert strings. Never execute them in the initial product.
+- Use HexBrain request budgets, caching, deduplication, timeouts, bounded concurrency, and backoff.
+- Ensure REST and MCP cannot bypass approval gates or project isolation.
