@@ -3,62 +3,96 @@
 ## Prerequisites
 
 - Python 3.13
+- uv
 - Git
-- OpenAI API key when using the OpenAI provider in a later increment, or a local Ollama installation when using Ollama
+- Ollama running locally with the configured model, or an OpenAI API key
 
-## Clone and install
-
-```bash
-git clone https://github.com/KaustubhRai/Orpheus.git
-cd Orpheus
-python3.13 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-```
-
-## Verify the CLI
+## Install
 
 ```bash
-orpheus --help
-orpheus --version
+uv sync --extra dev
 ```
+
+## Configure Ollama
+
+The default provider is Ollama. Install Ollama separately, start the Ollama service, then pull the configured model:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+The default endpoint is http://localhost:11434. Change it with ORPHEUS_OLLAMA_BASE_URL.
+
+## Configure OpenAI
+
+Copy .env.example to .env, then set:
+
+```dotenv
+ORPHEUS_LLM_PROVIDER=openai
+OPENAI_API_KEY=your-key-here
+ORPHEUS_OPENAI_MODEL=gpt-4.1-mini
+```
+
+Do not commit .env. The OpenAI key is read only when the OpenAI adapter is selected.
 
 ## Create a project
 
 ```bash
-orpheus init "Example SaaS"
+uv run orpheus init "Demo SaaS"
 ```
 
-By default, this creates a project manifest at projects/example-saas/project.json and a local metadata database at .orpheus/orpheus.db. Both runtime locations are ignored by Git.
+## Create application context
 
-Custom locations can be supplied:
+Using a file is recommended for longer descriptions:
 
 ```bash
-orpheus init "Example SaaS" --workspace ./assessment-projects --database ./state/orpheus.db
+uv run orpheus context create demo-saas --description-file ./application-notes.md
 ```
 
-The command refuses to overwrite an existing project directory or register a duplicate project slug.
-
-## Run tests
+Or run the interview prompt:
 
 ```bash
-pytest -q
-ruff check .
+uv run orpheus context create demo-saas
 ```
 
-## Configuration
+Inspect and approve the resulting artifact:
 
-The initial CLI foundation does not call an LLM yet. OpenAI/Ollama configuration will be added with the context workflow, and credentials must be read from environment variables rather than committed files.
+```bash
+uv run orpheus context show demo-saas
+uv run orpheus context approve demo-saas
+```
 
-Never commit .env. Keep .env.example limited to placeholder variable names and non-secret defaults.
+The artifact is written to projects/demo-saas/application_context.json. If a context already exists, --force prompts before replacing it and resets any prior approval.
+
+## Settings
+
+All settings can be provided through environment variables or a local .env file.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| ORPHEUS_LLM_PROVIDER | ollama | ollama or openai |
+| OPENAI_API_KEY | unset | OpenAI credential |
+| ORPHEUS_OPENAI_MODEL | gpt-4.1-mini | OpenAI model |
+| ORPHEUS_OLLAMA_MODEL | qwen2.5:7b | Ollama model |
+| ORPHEUS_OLLAMA_BASE_URL | http://localhost:11434 | Ollama API base URL |
+| ORPHEUS_LLM_TIMEOUT_SECONDS | 120 | Per-request timeout |
+| ORPHEUS_MAX_CLARIFICATION_ROUNDS | 4 | Maximum follow-up rounds |
+| ORPHEUS_MAX_QUESTIONS_PER_ROUND | 3 | Maximum questions asked per round |
+
+## Quality checks
+
+```bash
+uv run ruff format .
+uv run ruff check .
+uv run pytest -v
+```
 
 ## Development practices
 
-- Keep domain logic independent from CLI and provider SDKs.
+- Keep domain logic independent of CLI and provider SDKs.
 - Add or update tests with each meaningful behaviour change.
-- Validate persisted artifacts before writing.
+- Validate model output before writing artifacts.
 - Use atomic file replacement for JSON artifacts.
-- Do not make live HexBrain calls in unit tests.
+- Never make live HexBrain calls in unit tests.
 - Avoid dependencies without a concrete requirement.
-- Update the roadmap and diagrams when implementation changes the design.
+- Update roadmap and diagrams when implementation changes the design.
