@@ -46,7 +46,10 @@ class OllamaProvider:
             response_body = response.json()
             if not isinstance(response_body, dict):
                 raise LLMProviderError("Ollama returned an unexpected response structure.")
-            content = response_body.get("message", {}).get("content")
+            message = response_body.get("message")
+            if not isinstance(message, dict):
+                raise LLMProviderError("Ollama response is missing its message object.")
+            content = message.get("content")
             if not isinstance(content, str) or not content.strip():
                 raise LLMProviderError("Ollama returned an empty structured response.")
             return response_model.model_validate_json(content)
