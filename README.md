@@ -1,8 +1,14 @@
 # Orpheus
 
-**Know the application. Find what to break.**
+**idea:** Stop testing from generic checklists. Start testing from application context
 
-Orpheus is an application-aware security research assistant. It studies an application's architecture, APIs, workflows, and business logic to determine what deserves to be tested. It connects relevant security research to the application's actual context and produces structured, actionable test cases.
+Orpheus studies an application's architecture, APIs, workflows, and business logic to determine what could go wrong and what deserves to be tested.
+
+
+It draws on security research from  [hexbrainai.com](http://hexbrainai.com), connects known vulnerabilities and exploitation techniques to the application's actual context, and produces structured, actionable test cases with reproduction steps, expected outcomes, and supporting references.
+
+
+
 
 The project is being built incrementally. The first milestone is a working CLI workflow that turns an application description into a reviewed application context and a justified vulnerability scope. HexBrain integration and test-case generation come later.
 
