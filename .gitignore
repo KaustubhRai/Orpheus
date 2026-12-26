@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Orpheus runtime state and generated assessment projects
+.orpheus/
+projects/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
