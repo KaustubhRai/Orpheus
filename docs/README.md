@@ -1,16 +1,18 @@
 # Orpheus documentation
 
-This directory is the project reference for product direction, architecture, implementation status, and technical decisions.
+This directory is the project reference for product direction, requirements, architecture, implementation status, and technical decisions.
 
 ## Start here
 
 1. [Project overview](project-overview.md)
-2. [Architecture](architecture.md)
-3. [Roadmap and current progress](roadmap.md)
-4. [Architecture decision records](decisions.md)
-5. [Data models](data-models.md)
-6. [Security considerations](security.md)
-7. [Architecture diagrams](diagrams.md)
+2. [Product requirements](product-requirements.md)
+3. [Architecture](architecture.md)
+4. [Roadmap and current progress](roadmap.md)
+5. [Architecture decision records](decisions.md)
+6. [Data models](data-models.md)
+7. [Security considerations](security.md)
+8. [Development guide](development-guide.md)
+9. [Architecture diagrams](diagrams.md)
 
 ## Keeping documentation current
 
