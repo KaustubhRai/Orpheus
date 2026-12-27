@@ -59,7 +59,14 @@ def load_context_artifact(path: Path) -> ApplicationContextArtifact:
     if not path.is_file():
         raise ContextArtifactError(f"Application context not found: {path}")
     try:
-        return ApplicationContextArtifact.model_validate_json(path.read_text(encoding="utf-8"))
+        content = path.read_text(encoding="utf-8")
+        data = json.loads(content)
+        if isinstance(data, dict) and data.get("schema_version") == "1.0":
+            raise ContextArtifactError(
+                f"{path} uses the older 1.0 format, which has no sources for structured claims. "
+                "Rebuild it with 'orpheus context create <project> --force'."
+            )
+        return ApplicationContextArtifact.model_validate_json(content)
     except (OSError, ValidationError, ValueError) as exc:
         raise ContextArtifactError(f"Application context is unreadable or invalid: {exc}") from exc
 

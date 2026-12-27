@@ -14,6 +14,7 @@
 - FR-013: The system produces a structured application context.
 - FR-014: The context separates evidence-backed facts, inferences, and unknowns.
 - FR-015: Each fact includes a verbatim evidence quote checked against user-supplied text.
+- FR-019: Structured context claims cite supporting facts or inferences; unsupported claims are marked for confirmation.
 - FR-016: A user can display and review the generated context.
 - FR-017: A user can explicitly approve the context.
 - FR-018: Approval is bound to the context content hash and becomes invalid after content changes.
@@ -41,7 +42,7 @@
 - Initial LLM providers: OpenAI and Ollama behind a provider interface.
 - Pydantic validates structured model output.
 - SQLite stores project metadata; JSON files are canonical artifacts.
-- Secrets are not committed, logged, or stored in project artifacts.
+- Orpheus provider credentials are not committed, logged, or stored in project artifacts. User-supplied text is stored as supplied, without secret redaction.
 - Workflow transitions and approvals are auditable.
 - The initial product does not execute tests against targets.
 

@@ -31,6 +31,7 @@ class ReadyProvider:
                 ),
                 facts=[
                     ContextFact(
+                        id="F1",
                         statement="The app uses OAuth.",
                         evidence_quote="uses OAuth",
                     )

@@ -12,6 +12,7 @@ from orpheus.schemas.context import (
     ApplicationContextData,
     ApplicationProfile,
     ClarifyingQuestion,
+    ContextClaim,
     ContextFact,
     ContextInterviewResponse,
 )
@@ -50,6 +51,7 @@ def _response(*, ready: bool, questions: list[ClarifyingQuestion] | None = None)
             ),
             facts=[
                 ContextFact(
+                    id="F1",
                     statement="The application uses OAuth.",
                     evidence_quote="uses OAuth",
                 )
@@ -127,6 +129,7 @@ def _artifact() -> ApplicationContextArtifact:
             ),
             facts=[
                 ContextFact(
+                    id="F1",
                     statement="The application uses OAuth.",
                     evidence_quote="uses OAuth",
                 )
@@ -151,7 +154,7 @@ def test_context_approval_invalidated_when_content_changes(tmp_path: Path) -> No
     path = tmp_path / "application_context.json"
     approved = approve_context_artifact(path, _artifact())
     modified_context = approved.context.model_copy(
-        update={"business_logic": ["Users can invite other users."]}
+        update={"business_logic": [ContextClaim(text="Users can invite other users.")]}
     )
     modified = approved.model_copy(update={"context": modified_context})
     save_context_artifact(path, modified)

@@ -31,14 +31,17 @@ from orpheus.storage.projects import initialize_project
 
 DESCRIPTION = "application has 4 api endpoints, like CRUD. and uses bearer token for authentication"
 ENDPOINTS = ContextFact(
+    id="F1",
     statement="The application has four API endpoints.",
     evidence_quote="application has 4 api endpoints",
 )
 SAAS = ContextFact(
+    id="F9",
     statement="The application is a SaaS product.",
     evidence_quote="Demo SaaS",
 )
 CRUD = ContextInference(
+    id="I1",
     statement="The endpoints may support CRUD operations.",
     rationale="The description says 'like CRUD'.",
     confidence=0.7,
@@ -109,6 +112,7 @@ def test_project_name_is_never_sent_to_the_model(project_name: str) -> None:
         (
             "Banking Platform",
             ContextFact(
+                id="F1",
                 statement="The application processes bank transfers.",
                 evidence_quote="Banking Platform",
             ),
@@ -125,7 +129,9 @@ def test_facts_quoting_the_project_name_are_rejected(project_name, fact) -> None
 
 
 def test_facts_quoting_description_or_answers_pass_and_inferences_stay_separate() -> None:
-    answered = ContextFact(statement="Tenants are isolated.", evidence_quote="tenants are isolated")
+    answered = ContextFact(
+        id="F2", statement="Tenants are isolated.", evidence_quote="tenants are isolated"
+    )
     artifact = _build(
         ScriptedProvider(_response(ENDPOINTS, ready=False), _response(ENDPOINTS, answered))
     )
@@ -137,7 +143,7 @@ def test_facts_quoting_description_or_answers_pass_and_inferences_stay_separate(
 
 @pytest.mark.parametrize("quote", ["An API.", QUESTION.question, "Authorization model"])
 def test_previous_draft_and_question_text_are_not_evidence(quote: str) -> None:
-    fact = ContextFact(statement="Copied from an earlier draft.", evidence_quote=quote)
+    fact = ContextFact(id="F1", statement="Copied from an earlier draft.", evidence_quote=quote)
     with pytest.raises(ContextEvidenceError) as caught:
         _build(ScriptedProvider(_response(ENDPOINTS, ready=False), _response(fact)))
 
@@ -248,3 +254,58 @@ def test_ollama_timeout_is_not_reported_as_unreachable(monkeypatch) -> None:
         provider.generate_structured(
             system_prompt="s", user_prompt="u", response_model=ContextInterviewResponse
         )
+
+
+def test_not_ready_without_questions_goes_to_review_with_a_visible_gap() -> None:
+    contradictory = _response(ENDPOINTS, ready=False).model_copy(
+        update={"clarifying_questions": []}
+    )
+    provider = ScriptedProvider(_response(ENDPOINTS, ready=False), contradictory)
+    artifact = _build(provider)
+
+    assert len(provider.prompts) == 2, "the contradiction must not trigger a retry"
+    assert artifact.clarification_answers[0].answer == "Tenants are isolated"
+    assert artifact.review_status == "pending_review"
+    assert any("asked no question" in item for item in artifact.context.unknowns)
+
+
+def test_ready_with_questions_still_asks_them() -> None:
+    contradictory = _response(ENDPOINTS).model_copy(update={"clarifying_questions": [QUESTION]})
+    artifact = _build(ScriptedProvider(contradictory, _response(ENDPOINTS)))
+
+    assert [item.question for item in artifact.clarification_answers] == [QUESTION.question]
+    assert not any("asked no question" in item for item in artifact.context.unknowns)
+
+
+def test_contradictory_flag_survives_provider_schema_validation() -> None:
+    raw = _response(ENDPOINTS, ready=False).model_dump(mode="json")
+    raw["clarifying_questions"] = []
+    assert not ContextInterviewResponse.model_validate(raw).ready_for_review
+
+
+def test_example_answers_are_shown_but_are_not_evidence() -> None:
+    question = QUESTION.model_copy(update={"answer_examples": ["Yes, one per company", "No"]})
+    draft = _response(ENDPOINTS, ready=False).model_copy(
+        update={"clarifying_questions": [question]}
+    )
+    copied = ContextFact(
+        id="F2", statement="Each company is a tenant.", evidence_quote="one per company"
+    )
+    shown: list[str] = []
+    service = ContextInterviewService(
+        ScriptedProvider(draft, _response(copied)),
+        Settings(_env_file=None),
+        lambda prompt: shown.append(prompt) or "I don't know",
+    )
+    with pytest.raises(ContextEvidenceError):
+        service.build_context(project_id="p", project_name="Demo", description=DESCRIPTION)
+
+    assert "Example answers" in shown[0]
+    assert "- Yes, one per company" in shown[0]
+
+
+def test_models_must_supply_examples_but_a_reply_without_them_is_usable() -> None:
+    schema = ContextInterviewResponse.model_json_schema()["$defs"]["ClarifyingQuestion"]
+    assert "answer_examples" in schema["required"]
+    parsed = ClarifyingQuestion.model_validate({"question": "Q?", "why_it_matters": "W"})
+    assert parsed.answer_examples == []

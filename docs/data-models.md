@@ -13,38 +13,40 @@ The M1.2 context artifact includes:
 - context.application, including summary, type, deployment model, technologies, and features
 - context.authentication and context.authorization
 - business logic, integrations, trust boundaries, and security controls
-- context.facts, each with a verbatim evidence_quote
-- context.inferences, each with rationale and a confidence estimate
-- context.unknowns
+- context.facts, each with an id and a verbatim evidence_quote
+- context.inferences, each with an id, rationale and a confidence estimate
+- context.unknowns, including any "Needs confirmation" entries added by Orpheus
 - unresolved_questions when the configured clarification-round limit is reached
 - review_status and optional approval metadata
+
+Structured statements are objects with text and sources. Sources that are all fact ids mean the claim is backed by quotes, any inference id means it is inferred, and an empty list means it is not established.
 
 Illustrative shape:
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "project_id": "project-uuid",
   "project_name": "Demo SaaS",
   "original_description": "A SaaS application that uses OAuth.",
   "context": {
     "application": {
-      "name": "Demo SaaS",
-      "summary": "A SaaS application.",
-      "application_type": "web application",
-      "deployment_model": "unknown",
+      "name": "unknown",
+      "summary": {"text": "A SaaS application.", "sources": ["F1"]},
+      "application_type": {"text": "unknown", "sources": []},
+      "deployment_model": {"text": "unknown", "sources": []},
       "technologies": [],
       "features": []
     },
     "authentication": {
-      "description": "unknown",
-      "methods": [],
-      "session_management": "unknown",
-      "multi_factor_authentication": "unknown"
+      "description": {"text": "unknown", "sources": []},
+      "methods": [{"text": "OAuth", "sources": ["F2"]}],
+      "session_management": {"text": "unknown", "sources": []},
+      "multi_factor_authentication": {"text": "unknown", "sources": []}
     },
     "authorization": {
-      "description": "unknown",
-      "model": "unknown",
+      "description": {"text": "unknown", "sources": []},
+      "model": {"text": "unknown", "sources": []},
       "roles": [],
       "access_boundaries": [],
       "privileged_operations": []
@@ -55,6 +57,12 @@ Illustrative shape:
     "security_controls": [],
     "facts": [
       {
+        "id": "F1",
+        "statement": "The application is a SaaS application.",
+        "evidence_quote": "A SaaS application"
+      },
+      {
+        "id": "F2",
         "statement": "The application uses OAuth.",
         "evidence_quote": "uses OAuth"
       }

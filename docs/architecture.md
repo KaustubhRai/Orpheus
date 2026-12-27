@@ -40,9 +40,10 @@
 4. The LLM returns a structured draft and, when needed, clarifying questions.
 5. The CLI collects answers and repeats the analysis, subject to a configured round limit.
 6. Orpheus validates fact evidence quotes against the supplied description and answers.
-7. Orpheus writes application_context.json with pending_review status.
-8. The user inspects it with `orpheus context show`.
-9. The user explicitly approves it with `orpheus context approve`.
+7. Orpheus checks that structured claims are supported by the facts they cite, and marks the rest for confirmation.
+8. Orpheus writes application_context.json with pending_review status.
+9. The user inspects it with `orpheus context show`.
+10. The user explicitly approves it with `orpheus context approve`.
 
 ## First complete vertical slice, still in progress
 

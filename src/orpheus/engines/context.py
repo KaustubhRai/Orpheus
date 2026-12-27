@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from orpheus.config.settings import Settings
+from orpheus.engines.provenance import check_claims
 from orpheus.providers.llm.base import LLMProvider, LLMProviderError
 from orpheus.schemas.context import (
     ApplicationContextArtifact,
@@ -45,10 +46,29 @@ and a confidence estimate. Put missing or ambiguous details in unknowns.
 Never invent technologies, authentication mechanisms, roles, endpoints, or
 security controls. Use 'unknown' when a scalar field is not established.
 
+Give each fact a unique id (F1, F2, ...) and each inference a unique id (I1,
+I2, ...). Every structured field takes objects with "text" and "sources". List
+in sources the ids that directly support that exact text. If the text goes
+beyond the cited facts, record an inference and cite it instead. If nothing
+supports it, leave it out or use 'unknown' with empty sources. In particular:
+- List operations such as create, read, update, or delete only when stated.
+- Record role permissions as the user stated them. Silence about an operation
+  does not mean it is denied, so do not write "only" unless the user did.
+- Do not call data sensitive unless the user did; otherwise cite an inference.
+- Describe observed behaviour in the user's terms. A token that stops working
+  after logout does not establish expiration, revocation, or invalidation.
+  Put the unexplained mechanism in unknowns.
+
 Ask clarifying questions only when the answer would materially change the
 understanding of the application's features, data, identity, permissions,
 workflows, integrations, trust boundaries, or deployment. Ask at most the
 requested number of concise questions per round. Prioritise high-impact gaps.
+Ask about one topic per question, in plain language. Ask about authentication
+and authorization separately. For every question give two to four answer_examples:
+short, realistic, and different from each other, so that someone who does not
+know the terminology can recognise their own case. For a login question these
+could be "JWT that expires after an hour", "static API key", or "session cookie
+that ends at logout". Examples are illustrations, never evidence.
 If no material questions remain, set ready_for_review=true and return an empty
 clarifying_questions list. Otherwise set ready_for_review=false and ask the
 questions that should be answered next.
@@ -154,7 +174,9 @@ class ContextInterviewService:
                     diagnostic("unsupported_fact_evidence", message, current, unsupported),
                 )
 
-            if current.ready_for_review:
+            # Models sometimes return a flag that contradicts their questions. The questions
+            # decide: ask any that exist, and stop when there is nothing left to ask.
+            if not current.clarifying_questions:
                 break
 
             questions = current.clarifying_questions[: self.settings.max_questions_per_round]
@@ -163,7 +185,11 @@ class ContextInterviewService:
                 break
 
             for item in questions:
-                answer = self.ask_user(f"{item.question}\nWhy it matters: {item.why_it_matters}")
+                prompt_text = f"{item.question}\nWhy it matters: {item.why_it_matters}"
+                if item.answer_examples:
+                    examples = "".join(f"\n  - {example}" for example in item.answer_examples)
+                    prompt_text += f"\nExample answers (describe your own case):{examples}"
+                answer = self.ask_user(prompt_text)
                 answers.append(
                     ClarificationAnswer(
                         question=item.question,
@@ -178,6 +204,14 @@ class ContextInterviewService:
         context = current.context.model_copy(deep=True)
         if unresolved:
             context.unknowns.extend(f"Not clarified: {item.question}" for item in unresolved)
+
+        if not current.ready_for_review and not current.clarifying_questions:
+            context.unknowns.append(
+                "The model reported that more information is needed but asked no question. "
+                "Check this context for gaps before approving it."
+            )
+        needs_confirmation = check_claims(context, self._source_text(description, answers))
+        logger.info("Structured claims checked: needs_confirmation=%d", needs_confirmation)
 
         now = datetime.now(UTC)
         return ApplicationContextArtifact(
@@ -217,7 +251,12 @@ class ContextInterviewService:
         return json.dumps(payload, indent=2, ensure_ascii=False)
 
     @staticmethod
+    def _source_text(description: str, answers: list[ClarificationAnswer]) -> str:
+        return "\n".join([description, *(answer.answer for answer in answers)])
+
+    @classmethod
     def _unsupported_facts(
+        cls,
         response: ContextInterviewResponse,
         description: str,
         answers: list[ClarificationAnswer],
@@ -227,7 +266,7 @@ class ContextInterviewService:
         This proves provenance only. It cannot prove that a quote supports the whole
         statement, so human review is still required before approval.
         """
-        source_text = "\n".join([description, *(answer.answer for answer in answers)]).casefold()
+        source_text = cls._source_text(description, answers).casefold()
         unsupported = [
             fact
             for fact in response.context.facts

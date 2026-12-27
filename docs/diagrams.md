@@ -77,14 +77,15 @@ flowchart TD
     G -->|Yes| H[Keep unanswered items as unknowns]
     E -->|No| I[Validate fact evidence quotes]
     H --> I
-    I --> J[Write pending-review context JSON]
+    I --> P[Check structured claims against cited facts]
+    P --> J[Write pending-review context JSON]
     J --> K[User inspects context]
     K --> L{User approves exact version?}
     L -->|No| M[Revise or regenerate context]
     M --> C
     L -->|Yes| N[Record approval timestamp and SHA-256]
     N --> O[Context approved]
-    O -.-> P[Vulnerability planning: M1.3]
+    O -.-> Q[Vulnerability planning: M1.3]
 ```
 
 ## 4. Future system architecture

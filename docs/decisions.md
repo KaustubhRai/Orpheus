@@ -32,3 +32,6 @@
 
 ## ADR-011: Context approval bound to content hash
 **Status:** Accepted. Approval records a SHA-256 hash of the context content. A content change invalidates the previous approval and requires a new explicit approval.
+
+## ADR-012: Structured claims cite facts or inferences
+**Status:** Accepted. Each structured context claim is an object with text and the ids of its supporting facts or inferences. Orpheus applies conservative word checks to fact citations and lists overstatements as "Needs confirmation" in unknowns instead of failing the interview. A fact whose quote is missing from the user's text still fails it. This changed the artifact format to 1.1; 1.0 artifacts must be rebuilt because they contain no citations.

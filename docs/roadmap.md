@@ -7,7 +7,7 @@ This is the project source of truth for milestone status. Update it whenever imp
 **Overall status:** M1 implementation in progress  
 **Completed:** M0 documentation baseline and M1.1 CLI foundation  
 **Current milestone:** M1.2, application-context workflow  
-**Current focus:** Pull this branch locally, sync dependencies with uv, run checks, and perform a first live provider smoke test.
+**Current focus:** Regenerate the demo context in the 1.1 artifact format, then review and approve it.
 
 ## M0: Project foundation and documentation
 
@@ -39,7 +39,7 @@ This is the project source of truth for milestone status. Update it whenever imp
 
 ## M1.2: Application-context workflow
 
-**Status:** Implemented in this branch, awaiting user-side dependency/provider verification.
+**Status:** Implemented and locally verified. Awaiting review and approval of a corrected context artifact.
 
 - [x] Add central configuration loading from environment variables and .env.
 - [x] Define Pydantic schemas for application context and clarification responses.
@@ -53,9 +53,11 @@ This is the project source of truth for milestone status. Update it whenever imp
 - [x] Add context display and review command.
 - [x] Add explicit context approval with content-hash integrity.
 - [x] Add tests for provider contracts, interview flow, persistence, and approval integrity.
-- [ ] Run uv sync --extra dev locally to update uv.lock for the added dependencies.
-- [ ] Run Ruff and the complete test suite locally.
-- [ ] Perform one real Ollama interview and inspect the generated artifact.
+- [x] Run uv sync --extra dev locally to update uv.lock for the added dependencies.
+- [x] Run Ruff and the complete test suite locally (44 tests passing before the review fixes, 80 after).
+- [x] Complete a live Ollama interview using qwen3.8:27b.
+- [x] Require structured context claims to cite supporting facts or inferences.
+- [ ] Review and approve the corrected context artifact (exit criterion).
 - [ ] Optionally perform an OpenAI smoke test if an API key is configured.
 
 **M1.2 exit criteria:** The user can create and inspect a context artifact generated from their application description, answer clarifying questions, and explicitly approve that exact context version. M1.2 does not generate vulnerability scope yet.
@@ -122,12 +124,9 @@ This is the project source of truth for milestone status. Update it whenever imp
 
 ## Immediate next steps
 
-1. Fetch and switch to feature/m1-2-application-context.
-2. Run uv sync --extra dev and check uv.lock changes.
-3. Run Ruff and all tests.
-4. Configure Ollama and run the first context interview.
-5. Inspect and approve the generated context artifact.
-6. Record local verification, then begin M1.3.
+1. Regenerate the demo context with `orpheus context create demo-saas --force`; 1.0 artifacts cannot be loaded.
+2. Review the regenerated artifact, including any "Needs confirmation" entries, and approve it.
+3. Record the approval, then begin M1.3.
 
 ## Progress update rule
 

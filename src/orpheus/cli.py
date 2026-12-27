@@ -21,6 +21,7 @@ from orpheus.engines.context import ContextInterviewError, ContextInterviewServi
 from orpheus.providers.llm.base import LLMProviderError
 from orpheus.providers.llm.factory import create_llm_provider
 from orpheus.providers.llm.ollama_provider import OllamaProvider
+from orpheus.schemas.context import ApplicationContextArtifact, iter_claims
 from orpheus.storage.contexts import (
     ContextArtifactError,
     approve_context_artifact,
@@ -77,6 +78,31 @@ def _choose_thinking(settings: Settings, think: bool | None) -> Settings:
     if think is None:
         return settings
     return settings.model_copy(update={"ollama_think": think})
+
+
+def _approval_status(artifact: ApplicationContextArtifact) -> str:
+    if artifact.review_status == "pending_review":
+        return "[yellow]Pending review[/yellow]"
+    if verify_context_approval(artifact):
+        return "[green]Approved[/green]"
+    return "[red]Approval invalid: the content changed after approval[/red]"
+
+
+def _print_unconfirmed_claims(artifact: ApplicationContextArtifact) -> None:
+    """List structured claims that cite no fact or inference, so reviewers cannot miss them."""
+    unconfirmed = [
+        f"- {path}: {claim.text}"
+        for path, claim in iter_claims(artifact.context)
+        if not claim.sources and claim.text.casefold() != "unknown"
+    ]
+    if unconfirmed:
+        console.print(
+            Panel(
+                escape("\n".join(unconfirmed)),
+                title="Not established by your description or answers",
+                border_style="yellow",
+            )
+        )
 
 
 def _project_directory(project: str, workspace: Path) -> Path:
@@ -231,7 +257,7 @@ def context_create(
         )
 
         def ask_user(prompt: str) -> str:
-            console.print(Panel(prompt, title="Clarifying question", border_style="cyan"))
+            console.print(Panel(escape(prompt), title="Clarifying question", border_style="cyan"))
             return typer.prompt("Your answer (enter 'I don't know' when unsure)")
 
         interview = ContextInterviewService(provider, settings, ask_user)
@@ -295,24 +321,24 @@ def context_show(
         console.print(f"[bold red]Unable to load context:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
 
-    approval_valid = verify_context_approval(artifact)
-    status = "approved" if approval_valid else "pending review or approval invalid"
+    technologies = ", ".join(item.text for item in artifact.context.application.technologies)
     console.print(
         Panel.fit(
             f"Project: [bold]{artifact.project_name}[/bold]\n"
             f"Application: [bold]{artifact.context.application.name}[/bold]\n"
-            f"Summary: {artifact.context.application.summary}\n"
-            f"Type: {artifact.context.application.application_type}\n"
-            f"Technologies: {', '.join(artifact.context.application.technologies) or 'Unknown'}\n"
+            f"Summary: {escape(artifact.context.application.summary.text)}\n"
+            f"Type: {escape(artifact.context.application.application_type.text)}\n"
+            f"Technologies: {escape(technologies) or 'Unknown'}\n"
             f"Features: {len(artifact.context.application.features)}\n"
             f"Facts: {len(artifact.context.facts)} | "
             f"Inferences: {len(artifact.context.inferences)} | "
             f"Unknowns: {len(artifact.context.unknowns)}\n"
-            f"Approval: [{'green' if approval_valid else 'yellow'}]{status}[/]",
+            f"Status: {_approval_status(artifact)}",
             title="Application context review",
         )
     )
     console.print(JSON.from_data(artifact.model_dump(mode="json")))
+    _print_unconfirmed_claims(artifact)
 
 
 @context_app.command("approve")
@@ -349,11 +375,12 @@ def context_approve(
             title="Approval confirmation",
         )
     )
+    _print_unconfirmed_claims(artifact)
     if not typer.confirm(
         "Have you reviewed this context and approve this version?",
         default=False,
     ):
-        console.print("Approval cancelled. The context remains pending review.")
+        console.print(f"Approval cancelled. Status: {_approval_status(artifact)}")
         raise typer.Exit(code=1)
 
     approved = approve_context_artifact(context_path, artifact)
