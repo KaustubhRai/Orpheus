@@ -62,6 +62,8 @@ uv run orpheus context show demo-saas
 uv run orpheus context approve demo-saas
 ```
 
+Add --verbose to `context create` to print sanitized model, timing, and validation diagnostics. If an interview fails after the model has returned a draft, that draft is saved to application_context.failed.json for inspection. The next failure overwrites it.
+
 The artifact is written to projects/demo-saas/application_context.json. If a context already exists, --force prompts before replacing it and resets any prior approval.
 
 ## Settings
@@ -75,6 +77,7 @@ All settings can be provided through environment variables or a local .env file.
 | ORPHEUS_OPENAI_MODEL | gpt-4.1-mini | OpenAI model |
 | ORPHEUS_OLLAMA_MODEL | qwen2.5:7b | Ollama model |
 | ORPHEUS_OLLAMA_BASE_URL | http://localhost:11434 | Ollama API base URL |
+| ORPHEUS_OLLAMA_THINK | unset | true (slower) or false; when unset, `context create` asks. Override with --think or --no-think |
 | ORPHEUS_LLM_TIMEOUT_SECONDS | 120 | Per-request timeout |
 | ORPHEUS_MAX_CLARIFICATION_ROUNDS | 4 | Maximum follow-up rounds |
 | ORPHEUS_MAX_QUESTIONS_PER_ROUND | 3 | Maximum questions asked per round |

@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4.1-mini"
     ollama_model: str = "qwen2.5:7b"
     ollama_base_url: str = "http://localhost:11434"
+    # None means undecided: the CLI may ask, otherwise the model's own default applies.
+    ollama_think: bool | None = None
     llm_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     max_clarification_rounds: int = Field(default=4, ge=1, le=10)
     max_questions_per_round: int = Field(default=3, ge=1, le=8)

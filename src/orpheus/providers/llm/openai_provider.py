@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import time
 from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -9,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from orpheus.config.settings import Settings
 from orpheus.providers.llm.base import LLMProviderError
 
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -41,6 +44,8 @@ class OpenAIProvider:
         user_prompt: str,
         response_model: type[T],
     ) -> T:
+        started = time.perf_counter()
+        logger.info("OpenAI request: model=%s", self.model)
         try:
             completion = self.client.chat.completions.parse(
                 model=self.model,
@@ -50,6 +55,7 @@ class OpenAIProvider:
                 ],
                 response_format=response_model,
             )
+            logger.info("OpenAI response: duration=%.1fs", time.perf_counter() - started)
             message = completion.choices[0].message
             if message.refusal:
                 raise LLMProviderError(f"The model refused the request: {message.refusal}")

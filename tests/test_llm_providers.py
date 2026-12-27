@@ -87,11 +87,7 @@ def test_openai_provider_uses_sdk_structured_parse(monkeypatch) -> None:
         def parse(self, **kwargs):
             captured.update(kwargs)
             return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(refusal=None, parsed=expected)
-                    )
-                ]
+                choices=[SimpleNamespace(message=SimpleNamespace(refusal=None, parsed=expected))]
             )
 
     fake_client = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))

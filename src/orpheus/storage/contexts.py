@@ -7,9 +7,13 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
-from orpheus.schemas.context import ApplicationContextArtifact, ContextApproval
+from orpheus.schemas.context import (
+    ApplicationContextArtifact,
+    ContextApproval,
+    ContextInterviewDiagnostic,
+)
 
 
 class ContextArtifactError(RuntimeError):
@@ -26,14 +30,26 @@ def context_content_hash(artifact: ApplicationContextArtifact) -> str:
 
 
 def save_context_artifact(path: Path, artifact: ApplicationContextArtifact) -> None:
+    _write_json_atomically(path, artifact)
+
+
+def save_interview_diagnostic(path: Path, diagnostic: ContextInterviewDiagnostic) -> None:
+    """Save a failed interview for inspection, separately from any context artifact."""
+    _write_json_atomically(path, diagnostic)
+
+
+def _write_json_atomically(path: Path, model: BaseModel) -> None:
     path = path.expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
-    content = json.dumps(
-        artifact.model_dump(mode="json"),
-        indent=2,
-        ensure_ascii=False,
-    ) + "\n"
+    content = (
+        json.dumps(
+            model.model_dump(mode="json"),
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
     temporary.write_text(content, encoding="utf-8")
     temporary.replace(path)
 

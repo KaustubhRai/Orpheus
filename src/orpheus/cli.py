@@ -3,25 +3,30 @@
 from __future__ import annotations
 
 import json
+import logging
+import sys
 from pathlib import Path
 from typing import Annotated
 
+import typer
 from pydantic import ValidationError
 from rich.console import Console
 from rich.json import JSON
+from rich.markup import escape
 from rich.panel import Panel
-import typer
 
 from orpheus import __version__
-from orpheus.config.settings import get_settings
-from orpheus.engines.context import ContextEvidenceError, ContextInterviewService
+from orpheus.config.settings import Settings, get_settings
+from orpheus.engines.context import ContextInterviewError, ContextInterviewService
 from orpheus.providers.llm.base import LLMProviderError
 from orpheus.providers.llm.factory import create_llm_provider
+from orpheus.providers.llm.ollama_provider import OllamaProvider
 from orpheus.storage.contexts import (
     ContextArtifactError,
     approve_context_artifact,
     load_context_artifact,
     save_context_artifact,
+    save_interview_diagnostic,
     verify_context_approval,
 )
 from orpheus.storage.projects import (
@@ -44,6 +49,34 @@ context_app = typer.Typer(
 )
 app.add_typer(context_app, name="context")
 console = Console()
+
+
+def _enable_diagnostics() -> None:
+    """Send Orpheus's own sanitized diagnostics to stderr, without third-party request logs."""
+    logger = logging.getLogger("orpheus")
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s"))
+        logger.addHandler(handler)
+
+
+def _choose_thinking(settings: Settings, think: bool | None) -> Settings:
+    """Apply the thinking choice: the flag first, then the setting, then ask the user."""
+    if settings.llm_provider != "ollama":
+        return settings
+    if think is None and settings.ollama_think is None:
+        if not sys.stdin.isatty() or not OllamaProvider(settings).supports_thinking():
+            return settings
+        console.print(
+            f"{escape(settings.ollama_model)} can think through each step before answering. "
+            "Turning this on is slower, usually at least twice as long per round."
+        )
+        think = typer.confirm("Turn thinking on?", default=False)
+        console.print("Set ORPHEUS_OLLAMA_THINK=true or false in .env to skip this question.")
+    if think is None:
+        return settings
+    return settings.model_copy(update={"ollama_think": think})
 
 
 def _project_directory(project: str, workspace: Path) -> Path:
@@ -147,8 +180,25 @@ def context_create(
         bool,
         typer.Option("--force", help="Replace an existing context artifact."),
     ] = False,
+    think: Annotated[
+        bool | None,
+        typer.Option(
+            "--think/--no-think",
+            help="Turn model thinking on (slower) or off. Ollama only; asks when not set.",
+        ),
+    ] = None,
+    verbose: Annotated[
+        bool,
+        typer.Option(
+            "--verbose",
+            "-v",
+            help="Print model, timing, and validation diagnostics (no prompt or answer text).",
+        ),
+    ] = False,
 ) -> None:
     """Interview the user and create application_context.json."""
+    if verbose:
+        _enable_diagnostics()
     try:
         project_path = _project_directory(project, workspace)
         context_path = project_path / "application_context.json"
@@ -174,11 +224,10 @@ def context_create(
             )
             description = typer.prompt("Application description")
 
-        settings = get_settings()
+        settings = _choose_thinking(get_settings(), think)
         provider = create_llm_provider(settings)
         console.print(
-            f"Using [bold]{settings.llm_provider}[/bold] provider for "
-            "application discovery."
+            f"Using [bold]{settings.llm_provider}[/bold] provider for application discovery."
         )
 
         def ask_user(prompt: str) -> str:
@@ -193,22 +242,39 @@ def context_create(
         )
         save_context_artifact(context_path, artifact)
 
-        console.print(Panel.fit(
-            f"Application: [bold]{artifact.context.application.name}[/bold]\n"
-            f"Features identified: {len(artifact.context.application.features)}\n"
-            f"Facts with evidence: {len(artifact.context.facts)}\n"
-            f"Inferences: {len(artifact.context.inferences)}\n"
-            f"Unknowns: {len(artifact.context.unknowns)}\n"
-            f"Unresolved questions: {len(artifact.unresolved_questions)}\n"
-            "Status: [yellow]pending review[/yellow]",
-            title="Application context created",
-        ))
+        console.print(
+            Panel.fit(
+                f"Project: [bold]{artifact.project_name}[/bold]\n"
+                f"Application: [bold]{artifact.context.application.name}[/bold]\n"
+                f"Features identified: {len(artifact.context.application.features)}\n"
+                f"Facts with evidence: {len(artifact.context.facts)}\n"
+                f"Inferences: {len(artifact.context.inferences)}\n"
+                f"Unknowns: {len(artifact.context.unknowns)}\n"
+                f"Unresolved questions: {len(artifact.unresolved_questions)}\n"
+                "Status: [yellow]pending review[/yellow]",
+                title="Application context created",
+            )
+        )
         console.print(f"Artifact: {context_path}")
         console.print(f"Next: uv run orpheus context show {project}")
     except (FileNotFoundError, FileExistsError, OSError, ValueError, json.JSONDecodeError) as exc:
         console.print(f"[bold red]Context creation failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
-    except (LLMProviderError, ContextEvidenceError, ValidationError) as exc:
+    except ContextInterviewError as exc:
+        console.print(f"[bold red]Context interview failed:[/bold red] {escape(str(exc))}")
+        diagnostic_path = project_path / "application_context.failed.json"
+        try:
+            save_interview_diagnostic(diagnostic_path, exc.diagnostic)
+        except OSError as save_error:
+            console.print(f"Could not save the failed draft: {escape(str(save_error))}")
+        else:
+            console.print(
+                "The draft and your answers were saved for inspection. "
+                "They are not an approved or approvable context."
+            )
+            console.print(f"Diagnostic: {diagnostic_path}")
+        raise typer.Exit(code=1) from exc
+    except (LLMProviderError, ValidationError) as exc:
         console.print(f"[bold red]Context interview failed:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
 
@@ -231,18 +297,21 @@ def context_show(
 
     approval_valid = verify_context_approval(artifact)
     status = "approved" if approval_valid else "pending review or approval invalid"
-    console.print(Panel.fit(
-        f"Project: [bold]{artifact.project_name}[/bold]\n"
-        f"Application: [bold]{artifact.context.application.name}[/bold]\n"
-        f"Summary: {artifact.context.application.summary}\n"
-        f"Type: {artifact.context.application.application_type}\n"
-        f"Technologies: {', '.join(artifact.context.application.technologies) or 'Unknown'}\n"
-        f"Features: {len(artifact.context.application.features)}\n"
-        f"Facts: {len(artifact.context.facts)} | Inferences: {len(artifact.context.inferences)}\n"
-        f"Unknowns: {len(artifact.context.unknowns)}\n"
-        f"Approval: [{'green' if approval_valid else 'yellow'}]{status}[/]",
-        title="Application context review",
-    ))
+    console.print(
+        Panel.fit(
+            f"Project: [bold]{artifact.project_name}[/bold]\n"
+            f"Application: [bold]{artifact.context.application.name}[/bold]\n"
+            f"Summary: {artifact.context.application.summary}\n"
+            f"Type: {artifact.context.application.application_type}\n"
+            f"Technologies: {', '.join(artifact.context.application.technologies) or 'Unknown'}\n"
+            f"Features: {len(artifact.context.application.features)}\n"
+            f"Facts: {len(artifact.context.facts)} | "
+            f"Inferences: {len(artifact.context.inferences)} | "
+            f"Unknowns: {len(artifact.context.unknowns)}\n"
+            f"Approval: [{'green' if approval_valid else 'yellow'}]{status}[/]",
+            title="Application context review",
+        )
+    )
     console.print(JSON.from_data(artifact.model_dump(mode="json")))
 
 
@@ -268,16 +337,18 @@ def context_approve(
         raise typer.Exit()
 
     console.print(JSON.from_data(artifact.model_dump(mode="json")))
-    console.print(Panel.fit(
-        f"Project: [bold]{artifact.project_name}[/bold]\n"
-        f"Application: [bold]{artifact.context.application.name}[/bold]\n"
-        f"Features: {len(artifact.context.application.features)}\n"
-        f"Facts: {len(artifact.context.facts)}\n"
-        f"Inferences: {len(artifact.context.inferences)}\n"
-        f"Unknowns: {len(artifact.context.unknowns)}\n"
-        f"Unresolved questions: {len(artifact.unresolved_questions)}",
-        title="Approval confirmation",
-    ))
+    console.print(
+        Panel.fit(
+            f"Project: [bold]{artifact.project_name}[/bold]\n"
+            f"Application: [bold]{artifact.context.application.name}[/bold]\n"
+            f"Features: {len(artifact.context.application.features)}\n"
+            f"Facts: {len(artifact.context.facts)}\n"
+            f"Inferences: {len(artifact.context.inferences)}\n"
+            f"Unknowns: {len(artifact.context.unknowns)}\n"
+            f"Unresolved questions: {len(artifact.unresolved_questions)}",
+            title="Approval confirmation",
+        )
+    )
     if not typer.confirm(
         "Have you reviewed this context and approve this version?",
         default=False,

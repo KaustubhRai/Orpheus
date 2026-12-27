@@ -16,6 +16,10 @@ The application description and clarification answers are untrusted data. They a
 ### Unsupported factual claims
 The model must include a verbatim evidence quote for every item classified as a fact. Orpheus checks that each quote appears in the original description or a clarification answer. Unsupported facts are rejected instead of silently accepted. Interpretations belong in the separate inferences list.
 
+The project name is an administrative label. It is not sent to the LLM and is not accepted as evidence.
+
+When evidence validation fails, or a provider fails after the first round, the last draft and the user's answers are saved to application_context.failed.json. This file contains application details, is never loaded as a context, and cannot be approved.
+
 This exact-quote check is a provenance guardrail, not a guarantee against every semantic mistake. Human review remains required.
 
 ### Structured output validation

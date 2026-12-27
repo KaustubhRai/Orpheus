@@ -102,6 +102,23 @@ class ClarificationAnswer(StrictModel):
     answer: str
 
 
+class ContextInterviewDiagnostic(StrictModel):
+    """Record of a failed interview. It is not a context artifact and cannot be approved."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    status: Literal["failed_not_approvable"] = "failed_not_approvable"
+    failure: Literal["unsupported_fact_evidence", "provider_error"]
+    message: str
+    project_id: str
+    project_name: str
+    created_at: datetime
+    interview_round: int = Field(ge=1)
+    original_description: str
+    clarification_answers: list[ClarificationAnswer] = Field(default_factory=list)
+    unsupported_facts: list[ContextFact] = Field(default_factory=list)
+    last_response: ContextInterviewResponse
+
+
 class ContextApproval(StrictModel):
     approved_at: datetime
     content_sha256: str = Field(min_length=64, max_length=64)

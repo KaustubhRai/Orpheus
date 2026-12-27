@@ -56,9 +56,13 @@ def test_context_create_show_and_approve_cli(tmp_path: Path, monkeypatch) -> Non
     created = runner.invoke(
         app,
         [
-            "context", "create", "demo-saas",
-            "--description-file", str(description_file),
-            "--workspace", str(workspace),
+            "context",
+            "create",
+            "demo-saas",
+            "--description-file",
+            str(description_file),
+            "--workspace",
+            str(workspace),
         ],
     )
     assert created.exit_code == 0, created.stdout
